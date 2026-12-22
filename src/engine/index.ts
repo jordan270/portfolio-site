@@ -1,4 +1,4 @@
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Clock, InterleavedBuffer, InterleavedBufferAttribute, MathUtils, PerspectiveCamera, Points, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderer } from 'three';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, InterleavedBuffer, InterleavedBufferAttribute, MathUtils, PerspectiveCamera, Points, Scene, ShaderMaterial, Timer, Vector2, Vector3, WebGLRenderer } from 'three';
 import { generate as face, getFaceFrameMetrics, loadFaceMaskData } from './shapes/face.ts';
 import { generate as india, loadIndiaData } from './shapes/india.ts';
 import { generate as lens } from './shapes/lens.ts';
@@ -408,7 +408,7 @@ export function createEngine(opts: { count?: number } = {}): ParticleEngine {
       size: new InterleavedBufferAttribute(seedSizeBuffer, 1, 1),
     };
   };
-  const clock = new Clock();
+  const timer = new Timer();
   const shapeCache = new Map<ShapeName, Float32Array>();
   let heroDataReady: Promise<void> = Promise.resolve();
   const shapeBoundsCache = new Map<ShapeName, ShapeBounds>();
@@ -524,7 +524,7 @@ export function createEngine(opts: { count?: number } = {}): ParticleEngine {
   };
   const onVisibility = () => {
     if (document.hidden) { cancelAnimationFrame(raf); window.clearTimeout(idleTimer); raf = 0; idleTimer = 0; }
-    else if (!disposed && renderer) { clock.getDelta(); requestActiveFrame(); }
+    else if (!disposed && renderer) { timer.update(); timer.getDelta(); requestActiveFrame(); }
   };
   const isIdle = () => performance.now() - lastScrollAt > 400 && performance.now() - lastPointerAt > 1500 && !introActive && Math.abs(targetMorph - (material?.uniforms.uMorph.value as number ?? 0)) < 0.002;
   const scheduleNextFrame = () => {
@@ -572,7 +572,8 @@ export function createEngine(opts: { count?: number } = {}): ParticleEngine {
     raf = 0;
     const frameStarted = debugPerf ? performance.now() : 0;
     if (debugPerf) performance.mark('particle-update-start');
-    const dt = Math.min(clock.getDelta(), 0.05);
+    timer.update();
+    const dt = Math.min(timer.getDelta(), 0.05);
     frameAverage += (dt * 1000 - frameAverage) * 0.08;
     if (debugPerf) { debugPerf.frameMs = dt * 1000; debugPerf.frameAverageMs = frameAverage; debugPerf.particleCount = count; debugPerf.quality = quality; }
     const isSlowSample = dt * 1000 > 28 ? 1 : 0;
@@ -596,7 +597,7 @@ export function createEngine(opts: { count?: number } = {}): ParticleEngine {
     material.uniforms.uIntroActive.value = introActive ? 1 : 0;
     material.uniforms.uIntroProgress.value = introProgress;
     material.uniforms.uIntroReady.value = introReady ? 1 : 0;
-    const elapsed = clock.elapsedTime;
+    const elapsed = timer.getElapsed();
     if (!reducedMotion && loaderPhase === 4 && loaderProgress >= 1 && material.uniforms.uLoaderMode.value > 0.5) {
       loaderTime = elapsed;
       material.uniforms.uLoaderTime.value = elapsed;

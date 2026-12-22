@@ -10,7 +10,7 @@ function measuredCardFrame(section: HTMLElement): FrameRect {
   const bounds = card?.getBoundingClientRect();
   const gap = width * 0.03, padding = width * 0.04;
   let x = padding, w = width - padding * 2;
-  if (bounds && section.matches('.section--autopilot, .section--sentiment')) {
+  if (bounds && section.matches('.section--autopilot, .section--lens')) {
     x = bounds.right + gap;
     w = Math.max(1, width - padding - x);
   } else if (bounds) {
